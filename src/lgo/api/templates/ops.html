@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h2>Daily operations</h2>
+  <div class="tiles">
+    <div class="tile"><span class="big st-{{ 'ok' if state in ('completed','scheduled') else ('error' if state == 'failed' else '') }}">{{ state }}</span><span class="muted">current status</span></div>
+    <div class="tile"><span class="big">{{ next_run }}</span><span class="muted">next scheduled run</span></div>
+    <div class="tile"><span class="big">{{ last_success }}</span><span class="muted">last successful run</span></div>
+    <div class="tile"><span class="big">{{ "alive" if heartbeat_ok else "not seen" }}</span><span class="muted">scheduler tick (last seen {{ heartbeat }}; runs from Windows Task Scheduler or `lgo tick`)</span></div>
+  </div>
+  {% if not heartbeat_ok %}<p class="notice">No scheduler tick in the last 45 minutes. If you have not installed it yet, run <code>powershell -ExecutionPolicy Bypass -File scripts\windows\install-lgo-task.ps1</code> (see docs/DAILY_OPERATIONS.md).</p>{% endif %}
+  {% if sch.last_status == "failed" and sch.last_error %}<p class="error">Last daily run failed: {{ sch.last_error }}</p>{% endif %}
+  {% if running %}<p>Running now: {% for j in running %}{{ j.kind }} (try {{ j.attempts }}){% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  {% if holder %}<p class="muted">Pipeline lock held since {{ holder.acquired_at | ist }} — no second run can start.</p>{% endif %}
+  <p class="muted">Queued jobs: {{ queued }}. Publishing is never automatic.</p>
+</section>
+
+<div class="grid">
+<section class="card">
+  <h3>Schedule (IST)</h3>
+  <form method="post" action="/ops/schedule">
+    <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+    <label class="check"><input type="checkbox" name="enabled" {% if sch.enabled %}checked{% endif %}> Run automatically</label>
+    <label for="at">Daily run time (IST)</label>
+    <input type="time" id="at" name="at" value="{{ sch.daily_at_ist }}" required>
+    <label>Days</label>
+    <div class="checks">{% for d in all_days %}<label class="check"><input type="checkbox" name="days" value="{{ d }}" {% if d in days %}checked{% endif %}> {{ d }}</label>{% endfor %}</div>
+    <button type="submit">Save schedule</button>
+  </form>
+  <form method="post" action="/ops/run-now" class="inline"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><button type="submit" class="secondary">Run now</button> <span class="muted">Starts research + drafting in the background; never overlaps a scheduled run.</span></form>
+  <p class="muted">If the laptop is off or asleep at the run time, today's run happens at the next tick the same day. Earlier missed days are logged, not replayed.</p>
+</section>
+<section class="card">
+  <h3>Stop switch</h3>
+  <p>Automation is <strong>{{ "ON" if automation.automation_enabled else "STOPPED" }}</strong>.</p>
+  <form method="post" action="/ops/stop-switch" class="inline">
+    <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+    {% if automation.automation_enabled %}<input type="hidden" name="state" value="off"><button type="submit" class="secondary">Stop all automation</button>
+    {% else %}<input type="hidden" name="state" value="on"><button type="submit">Resume automation</button>{% endif %}
+  </form>
+  <h3>Local model</h3>
+  {% if ollama and ollama.reachable %}<p><span class="ok">Ollama running</span> v{{ ollama.version }} · installed: {{ ollama.models | join(", ") }}</p>
+  <p class="muted">Loaded in GPU now: {% for mdl in loaded %}{{ mdl.get("name") }} ({{ ((mdl.get("size_vram") or 0) / 1073741824) | round(1) }} GB){% else %}none (unloaded after each run){% endfor %}</p>
+  {% else %}<p class="bad">Ollama is not reachable. Start the Ollama app or run <code>ollama serve</code>.</p>{% endif %}
+  <p class="muted">Today: {{ usage.calls }} local model calls · {{ usage.tokens_in }} tokens in / {{ usage.tokens_out }} out · average {{ usage.avg_latency_s }} s · cost ₹0</p>
+</section>
+</div>
+
+<section class="card">
+  <h3>Today</h3>
+  <table><thead><tr><th>What</th><th>Count</th><th>Counted how</th></tr></thead>
+  <tbody>{% for label, value, how in counts %}<tr><th>{{ label }}</th><td>{{ value }}</td><td class="muted">{{ how }}</td></tr>{% endfor %}</tbody></table>
+</section>
+
+{% include "_sources.html" %}
+<section class="card">
+  <h3>Editorial plan for today</h3>
+  {% if plan %}
+    <p class="muted">Written {{ plan_written }}. Its numbers are a snapshot from that moment; the table above is live.</p>
+    <table>
+      <tr><th>New pieces recommended</th><td>{{ plan.plan.recommended_pieces }}{% if plan.plan.light_day %} <span class="tag">light day</span>{% endif %}</td></tr>
+      <tr><th>Strong opportunities at that time</th><td>{{ plan.plan.strong_opportunities }} (of {{ plan.plan.opportunities_considered }} open)</td></tr>
+      <tr><th>Drafts already selected today at that time</th><td>{{ plan.plan.drafts_selected_today }} ({{ plan.plan.daily_capacity_left }} more allowed)</td></tr>
+    </table>
+    <p><strong>Summary (written by the local model from the numbers above):</strong> {{ plan.rationale }}</p>
+    <p class="muted">Mix: {% for k, v in plan.plan.mix_by_type.items() %}{{ k }} ×{{ v }}{% if not loop.last %} · {% endif %}{% else %}none{% endfor %} · Niche allocation: {% for k, v in plan.plan.niche_allocation.items() %}{{ k }} {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+    <table><thead><tr><th>Opportunity</th><th>Suggested format</th><th>Signal</th><th>Evidence</th><th>Score</th></tr></thead>
+    <tbody>{% for o in plan.plan.top_opportunities %}<tr><td>{{ o.title }}</td><td>{{ o.format.replace("_", " ") }}</td><td>{{ o.signal }}</td><td>{{ o.evidence }}</td><td>{{ o.score }}</td></tr>{% endfor %}</tbody></table>
+  {% else %}<p class="muted">No plan yet today. It is written automatically at the scheduled run.</p>{% endif %}
+  <form method="post" action="/ops/plan/regenerate" class="inline"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><button class="small secondary" type="submit">Regenerate today's plan</button></form>
+</section>
+
+<section class="card">
+  <h3>Failed jobs and retries</h3>
+  {% for f in failed %}
+    <p><span class="bad">failed</span> {{ f.j.kind }} · {{ f.when }} · after {{ f.j.attempts }} attempt(s)<br><span class="err">{{ f.j.last_error }}</span><br><strong>How to fix:</strong> {{ f.advice }}</p>
+    <form method="post" action="/ops/jobs/{{ f.j.id }}/retry" class="inline"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><button class="small" type="submit">Retry</button></form>
+  {% else %}<p class="muted">No failed jobs.</p>{% endfor %}
+  {% for r in retrying %}<p><span class="tag">retrying</span> {{ r.j.kind }} at {{ r.when }} — {{ r.j.last_error }}<br><strong>How to fix:</strong> {{ r.advice }}</p>{% endfor %}
+  {% if stale %}<p class="notice">{{ stale | length }} job(s) were interrupted (worker stopped mid-run). They will be resumed safely on the next tick.</p>{% endif %}
+</section>
+{% endblock %}

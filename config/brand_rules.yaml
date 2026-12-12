@@ -1,0 +1,23 @@
+# Brand rules (seed). Enforced from Phase 2 by the Brand Guardian; loaded and validated in Phase 1.
+# Rules marked assumption are pending vi's answer to OPEN_QUESTIONS Q10.
+rules:
+  - key: no_engagement_asks
+    kind: regex
+    pattern: "(?i)\\b(like|retweet|repost|follow|turn on notifications)\\b.{0,20}\\b(if|for|and|to)\\b"
+    severity: fail
+    rationale: X OCR terms prohibit repeatedly soliciting engagement.
+  - key: no_invented_experience
+    kind: llm_rubric
+    pattern: "Draft must not state personal experiences, achievements or credentials that are not in Lokesh's notes."
+    severity: fail
+    rationale: Never invent personal experiences for Lokesh.
+  - key: numbers_need_source
+    kind: llm_rubric
+    pattern: "Every number or factual claim needs an attached source or Lokesh's own measurement."
+    severity: warn
+    rationale: Community Notes risk; legacy log showed fabricated facts.
+  - key: no_politics_religion
+    kind: list
+    pattern: "politics, religion, caste, state mockery"
+    severity: fail
+    rationale: Assumption (Q10).

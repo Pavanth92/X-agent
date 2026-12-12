@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block content %}
+
+{% if error %}<p class="error" role="alert">Not accepted: {{ error }}</p>{% endif %}
+
+<div class="grid">
+  <section class="card">
+    <h2>System status</h2>
+    <table>
+      <tr><th>Local model server (Ollama)</th>
+        <td>{% if ollama and ollama.reachable %}<span class="ok">running</span> v{{ ollama.version }}
+            {% elif ollama %}<span class="bad">not reachable</span> ({{ ollama.error }})
+            {% else %}not configured{% endif %}</td></tr>
+      <tr><th>Models available</th>
+        <td>{% if ollama and ollama.models %}{{ ollama.models | join(", ") }}{% else %}none{% endif %}</td></tr>
+      <tr><th>Jobs</th>
+        <td>{% for k, v in job_counts.items() %}{{ k }}: {{ v }}{% if not loop.last %} · {% endif %}{% else %}none{% endfor %}</td></tr>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Security status</h2>
+    <table>
+      {% for c in checks %}
+      <tr><th>{{ c.label }}</th><td>{% if c.ok %}<span class="ok">OK</span>{% else %}<span class="bad">CHECK</span>{% endif %} <span class="muted">{{ c.detail }}</span></td></tr>
+      {% endfor %}
+    </table>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Overview</h2>
+  <div class="tiles">
+    <div class="tile"><span class="big">{{ overview.experiments | length }}</span><span class="muted">active experiments</span>{% if overview.experiments %}<br><span class="muted">{{ overview.experiments | join(", ") }}</span>{% endif %}</div>
+    <div class="tile"><span class="big">{{ overview.new_items_7d }}</span><span class="muted">new research items (7 days)</span><br><span class="muted">{{ overview.new_topics }} topics waiting</span></div>
+    <div class="tile"><span class="big">{{ overview.in_progress }}</span><span class="muted">packages in progress</span><br><span class="muted">{{ overview.saved }} saved for later</span></div>
+    <div class="tile"><span class="big">{{ overview.ready }}</span><span class="muted">ready to publish</span><br><a href="/calendar">Calendar →</a></div>
+  </div>
+  {% if overview.strategy %}<p><strong>Strategy v{{ overview.strategy.version }}</strong> ({{ overview.strategy.origin }}): {% for r in overview.strategy.rationale[:3] %}{{ r.change }}{% if not loop.last %}; {% endif %}{% endfor %} · <a href="/optimisation">history</a></p>{% endif %}
+  <h3>Recent performance</h3>
+  <table><tbody>{% for r in overview.recent %}<tr><td>{{ r.when }}</td><td>{{ r.text }}</td><td>{{ "—" if r.impressions is none else r.impressions }} impressions</td><td>{{ r.engagement }} engagement</td></tr>
+  {% else %}<tr><td class="muted">Nothing published and recorded yet.</td></tr>{% endfor %}</tbody></table>
+  <form method="post" action="/content/auto-run" class="inline">
+    <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+    <button type="submit">Queue strategy-driven run (content packages)</button>
+    <span class="muted">The active strategy decides which niches get capacity; each opportunity becomes a full package.</span>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Content pipeline</h2>
+  <p>
+    <strong>{{ content.today }}</strong> of {{ content.target }} drafts selected today ·
+    <strong>{{ content.backlog }}</strong> waiting for review ·
+    <a href="/review">Open review queue →</a>
+  </p>
+  <p class="muted">Research from: {{ content.sources | join(", ") }}. Each topic gets 5 candidates, an independent score, and fact, originality and personal-claim checks. Only the best go to review. Nothing is published.</p>
+  {% if not content.automation_enabled %}<p class="error">Automation stop switch is ON (config/automation.yaml).</p>{% endif %}
+  <form method="post" action="/content/run" class="inline">
+    <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+    <button type="submit">Queue research + drafting run</button>
+    <span class="muted">Then press “Run next job now” (or run <code>lgo worker</code>). A run takes a few minutes on the local model.</span>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Try the demo pipeline</h2>
+  <p class="muted">Write a rough idea. The model returns a structured brief (angle, hook, outline, evidence needed, questions for Lokesh). Nothing is posted anywhere.</p>
+  <form method="post" action="/ideas">
+    <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+    <label for="text">Idea</label>
+    <textarea id="text" name="text" rows="3" minlength="10" maxlength="1000" required></textarea>
+    <label for="route">Provider</label>
+    <select id="route" name="route">
+      <option value="demo">Local model (Ollama)</option>
+      <option value="demo_fake">Fake provider (test output, clearly labelled)</option>
+    </select>
+    <button type="submit">Queue idea</button>
+  </form>
+  <form method="post" action="/worker/run-once" class="inline">
+    <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+    <button type="submit">Run next job now</button>
+    <span class="muted">The worker only runs when you press this (or run <code>lgo worker</code>).</span>
+  </form>
+</section>
+
+<div id="activity" hx-get="/partials/activity" hx-trigger="every 5s" hx-swap="innerHTML">
+  {% include "_activity.html" %}
+</div>
+
+<section class="card">
+  <h2>Provider configuration</h2>
+  <table>
+    <thead><tr><th>Provider</th><th>Kind</th><th>Enabled</th><th>Models</th><th>Timeout</th><th>Retries</th></tr></thead>
+    <tbody>
+    {% for p in providers %}
+      <tr><td>{{ p.name }}</td><td>{{ p.kind }}</td><td>{{ p.enabled }}</td><td>{{ p.models }}</td><td>{{ p.timeout }}</td><td>{{ p.retries }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted">Routes: {% for name, entries in routes.items() %}{{ name }} → {{ entries | join(" → ") }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+</section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h2>Creative Studio</h2>
+  <p class="muted">Each brief holds only facts, numbers and quotations that were checked against the source. Copy the prompt into the Gemini app or another tool yourself, then upload the result. No image API is connected and nothing is generated here. Text inside a generated image is never trusted: you approve every visual before its package is ready.</p>
+</section>
+{% for r in rows %}
+<section class="card">
+  <h3>{{ r.b.kind.replace("_", " ") | capitalize }} for: {% if r.pkg %}<a href="/studio/{{ r.pkg.id }}">{{ r.pkg.title }}</a>{% endif %} <span class="tag-niche">{{ r.niche }}</span></h3>
+  {% set back = "/creative" %}{% include "_brief.html" %}
+</section>
+{% else %}
+<section class="card"><p class="muted">No creative briefs yet. They are created only when a package's format genuinely needs a visual or video.</p></section>
+{% endfor %}
+{% endblock %}

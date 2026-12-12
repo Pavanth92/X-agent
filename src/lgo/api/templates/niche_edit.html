@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a href="/niches">← Niches</a></p>
+{% if error %}<p class="error" role="alert">Not saved: {{ error }}</p>{% endif %}
+<section class="card">
+  <h2>Edit niche: {{ n.name }} <span class="muted">({{ n.status }})</span></h2>
+  {% if n.status == "archived" %}
+  <p class="muted">Archived niches are read-only.</p>
+  {% else %}
+  <form method="post" action="/niches/{{ n.id }}">
+    <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+    {% set v = n %}
+    {% include "_niche_fields.html" %}
+    <button type="submit">Save changes</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h2>Research desk</h2>
+  <p class="muted">Latest items from approved sources (fetched safely; never from X). The evidence column says what was actually read: a headline, an abstract or summary, or the full article. It limits which formats and claims are allowed.</p>
+  <table>
+    <thead><tr><th>Item</th><th>Publisher</th><th>Category</th><th>Published</th><th>Retrieved</th><th>Timeliness</th><th>Evidence</th><th>Picked by niche</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td>{{ r.title }}{% if r.url %}<br><span class="muted url">{{ r.url }}</span>{% endif %}</td>
+        <td>{{ r.publisher }}</td><td>{{ r.category.replace("_", " ") }}</td><td>{{ r.published }}</td><td>{{ r.retrieved }}</td>
+        <td>{{ r.timeliness }}</td><td>{{ r.confidence }}</td><td>{{ r.niches | join(", ") or "—" }}</td>
+      </tr>
+    {% else %}<tr><td colspan="8" class="muted">No items yet. Queue a run from the Overview.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% include "_sources.html" %}
+{% endblock %}

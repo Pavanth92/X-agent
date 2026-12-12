@@ -1,0 +1,53 @@
+# Approved public research sources. Only the hosts of enabled sources can be fetched.
+# Defaults picked 2026-12-01 because no list had been given; vi can change or disable them.
+# All three are official, keyless interfaces meant for programmatic reading.
+# x.com / twitter.com are rejected by validation and can never be sources.
+sources:
+  - key: hacker_news
+    kind: hn_top
+    name: Hacker News front page
+    url: https://hacker-news.firebaseio.com/v0/topstories.json
+    tier: 3          # discussion links: good for topics, weak as evidence
+    category: public_discussions
+    max_items: 25
+    min_interval_s: 7200
+
+  - key: arxiv_ai
+    kind: arxiv
+    name: arXiv cs.AI latest
+    # Official daily feed (info.arxiv.org/help/rss.html). The search API on export.arxiv.org
+    # has answered 403 to every query from this laptop since 2026-12-02; do not retry around it.
+    url: https://rss.arxiv.org/rss/cs.AI
+    tier: 1          # primary source (paper abstracts)
+    category: research_papers
+    max_items: 25
+    min_interval_s: 43200
+
+  - key: github_changelog
+    kind: rss
+    name: GitHub Changelog
+    url: https://github.blog/changelog/feed/
+    redirect_hosts: [blog.github.com]   # GitHub moved its blog here (checked 2026-12-02)
+    tier: 1          # vendor's own announcements
+    category: company_blogs_changelogs
+    max_items: 10
+    min_interval_s: 21600
+
+# Original-article fetching (Phase 2.4). Only these publisher hosts are fetched, only when
+# their robots.txt allows it, through the same safe fetcher. Items whose links point
+# elsewhere stay "headline" or "summary" evidence and are not used for detailed formats.
+article_fetch:
+  enabled: true
+  max_per_run: 6
+  allowed_hosts:
+    - github.blog
+    - blog.github.com
+    - arxiv.org
+    - huggingface.co
+    - blog.google
+    - developers.googleblog.com
+    - aws.amazon.com
+    - devblogs.microsoft.com
+    - engineering.fb.com
+    - blog.cloudflare.com
+    - stackoverflow.blog

@@ -1,0 +1,12 @@
+# Global switches. This file is read from disk only; nothing in the database or in model
+# output can change it. Set automation_enabled: false to stop all research fetching and
+# scheduled drafting immediately (the emergency stop).
+automation_enabled: true
+network_research_enabled: true
+
+daily_draft_target: 13      # drafts that pass every check, per IST day; no filler
+review_backlog_limit: 26    # drafting pauses when this many drafts await review
+candidates_per_topic: 5
+selected_per_topic: 2
+max_topics_per_run: 4
+min_score: 3.2              # 1–5 combined score a candidate needs to reach the review queue

@@ -1,0 +1,60 @@
+# Provider configuration (Phase 1). Approved additional API budget: ₹0.
+# Cloud providers are listed only so the budget gate can prove it blocks them.
+# Do not put API keys here. Keys, if ever approved, live in the OS keyring
+# and are referenced as keyring:lgo/<name>.
+
+providers:
+  fake:
+    kind: fake
+    enabled: true            # tests and offline demo; outputs are labelled provider=fake
+    models:
+      echo: { id: fake-echo }
+
+  ollama:
+    kind: local
+    enabled: true
+    base_url: http://127.0.0.1:11434
+    timeout_s: 180
+    max_retries: 1
+    models:
+      # Filled in after the Phase 1 benchmark (docs/OLLAMA_BENCHMARK.md).
+      # think: false turns off qwen3's hidden reasoning; with it on, the output budget was spent on
+      # reasoning and the JSON came back empty (seen 2026-12-01).
+      small: { id: "qwen3:4b", think: false }
+      medium: { id: "qwen3:8b", think: false }
+
+  gemini:
+    kind: cloud
+    enabled: false
+    base_url: https://generativelanguage.googleapis.com
+    api_key_ref: keyring:lgo/gemini
+    models:
+      flash: { id: "unset" }
+
+  groq:
+    kind: cloud
+    enabled: false
+    base_url: https://api.groq.com/openai/v1
+    api_key_ref: keyring:lgo/groq
+    models:
+      default: { id: "unset" }
+
+  anthropic:
+    kind: cloud
+    enabled: false
+    base_url: https://api.anthropic.com
+    api_key_ref: keyring:lgo/anthropic
+    models:
+      default: { id: "unset" }
+
+budget:
+  currency: INR
+  cloud_month_limit_minor: 0   # paise; 0 = every cloud call is rejected before transmission
+  cloud_day_limit_minor: 0
+
+routes:
+  demo: ["ollama:small"]        # real local model
+  demo_fake: ["fake:echo"]      # offline test route; output is clearly labelled fake
+  content: ["ollama:small"]     # research/draft/judge pipeline (qwen3:4b)
+  final: ["ollama:medium"]      # last editorial check: a larger model than the writer (qwen3:8b)
+  content_fake: ["fake:echo"]   # tests only

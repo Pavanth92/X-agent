@@ -1,0 +1,70 @@
+{# expects r: one brief row (b, kind, slots, assets, providers) and back: page to return to #}
+{% set b = r.b %}{% set s = b.spec %}
+<p>Status: <strong>{{ b.status.replace("_", " ") }}</strong> · {{ "every fact checked against the source" if b.facts_verified else "some items were dropped by the checks, see the package notes" }}{% if s.get("evidence") %} · source: {{ evidence_labels.get(s.evidence, s.evidence) }}{% endif %}</p>
+<table>
+  <tr><th>Message</th><td>{{ s.get("message") }}</td></tr>
+  <tr><th>Size</th><td>{{ s.get("dimensions") }} ({{ s.get("aspect_ratio") }})</td></tr>
+  {% if s.get("layout") %}<tr><th>Layout</th><td>{{ s.layout }}</td></tr>{% endif %}
+  {% if s.get("visual_hierarchy") %}<tr><th>Visual hierarchy</th><td>{{ s.visual_hierarchy | join(" → ") }}</td></tr>{% endif %}
+  <tr><th>Style</th><td>{{ s.get("brand_style") }} {{ s.get("typography") }}</td></tr>
+  {% if s.get("must_include") %}<tr><th>Must include</th><td>{% for f in s.must_include %}{{ f.text }} <span class="muted">(source: "{{ f.quote }}")</span><br>{% endfor %}</td></tr>{% endif %}
+  {% if s.get("data_points") %}<tr><th>Data points</th><td>{% for d in s.data_points %}{{ d.label }}: {{ d.value }} <span class="muted">(source: "{{ d.quote }}")</span><br>{% endfor %}</td></tr>{% endif %}
+  {% if s.get("labels") %}<tr><th>Labels</th><td>{{ s.labels | join(" · ") }}</td></tr>{% endif %}
+  {% if s.get("quotation") %}<tr><th>Quotation</th><td>“{{ s.quotation.text }}” — {{ s.quotation.speaker }}</td></tr>{% endif %}
+  {% if s.get("slides") %}<tr><th>Slides</th><td>{% for sl in s.slides %}{{ loop.index }}. <strong>{{ sl.heading }}</strong> {{ sl.body }} <span class="muted">Visual: {{ sl.visual }}{% if sl.quote %} · source: "{{ sl.quote }}"{% endif %}</span><br>{% endfor %}</td></tr>{% endif %}
+  {% if s.get("hook") %}<tr><th>Hook</th><td>{{ s.hook }}</td></tr>{% endif %}
+  {% if s.get("scenes") %}<tr><th>Storyboard{% if s.get("total_seconds") %} ({{ s.total_seconds }}s){% endif %}</th><td>{% for sc in s.scenes %}{{ loop.index }}. ({{ sc.seconds }}s) {{ sc.visual }}<br><span class="muted">Narration: {{ sc.get("narration") or sc.get("voiceover") or "—" }}{% if sc.get("on_screen_text") %} · on screen: {{ sc.on_screen_text }}{% endif %}</span><br>{% endfor %}</td></tr>{% endif %}
+  {% if s.get("recording_steps") %}<tr><th>Screen recording</th><td>{% for st in s.recording_steps %}{{ loop.index }}. {{ st.text }} <span class="muted">(source: "{{ st.quote }}")</span><br>{% endfor %}</td></tr>{% endif %}
+  {% if s.get("editing") %}<tr><th>Editing</th><td>{% for e in s.editing %}{{ e }}<br>{% endfor %}</td></tr>{% endif %}
+  {% if s.get("thumbnail_idea") %}<tr><th>Thumbnail</th><td>{{ s.thumbnail_idea }}{% if s.get("thumbnail_text") %} · text: {{ s.thumbnail_text }}{% endif %}</td></tr>{% endif %}
+  <tr><th>Must not include</th><td>{% for x in s.get("must_not", []) %}{{ x }}<br>{% endfor %}</td></tr>
+  <tr><th>Alt text</th><td>{{ s.get("alt_text") }}</td></tr>
+</table>
+{% if b.status != "discarded" %}
+{% for sl in r.slots %}
+<h4>{{ sl.name }}</h4>
+{% if sl.prompt %}
+<label>Prompt to paste into your image tool</label>
+<textarea id="prompt-{{ b.id }}-{{ sl.slot }}" rows="8" readonly>{{ sl.prompt }}</textarea>
+<button class="small" type="button" data-copy="prompt-{{ b.id }}-{{ sl.slot }}">Copy prompt</button>
+{% endif %}
+{% for a in sl.assets %}
+<div class="card">
+  <p><strong>Version {{ a.version }}</strong> · <span class="st-{{ 'ok' if a.status == 'approved' else ('error' if a.status == 'rejected' else '') }}">{{ a.status }}</span> · {{ a.asset_type.replace("_", " ") }} · {% if a.width %}{{ a.width }}x{{ a.height }} · {% endif %}{{ (a.bytes / 1024) | round(0) | int }} KB · made with {{ a.provider }} · sha256 {{ a.sha256[:12] }}</p>
+  {% if a.asset_type == "video" %}<p><a href="/assets/{{ a.id }}">Open the video</a></p>{% else %}<div class="assets"><figure><img src="/assets/{{ a.id }}" alt="{{ a.alt_text or '' }}"><figcaption class="muted">alt: {{ a.alt_text or "—" }}</figcaption></figure></div>{% endif %}
+  {% for k, v in a.generation_settings.items() %}{% if v %}<p class="muted">{{ k.replace("_", " ") }}: {{ v }}</p>{% endif %}{% endfor %}
+  {% for f in a.checks.get("fails", []) %}<p class="bad">Check failed: {{ f }}</p>{% endfor %}
+  {% for w in a.checks.get("warnings", []) %}<p class="notice">{{ w }}</p>{% endfor %}
+  {% for n in a.checks.get("not_checked", []) %}<p class="muted">{{ n }}</p>{% endfor %}
+  {% if a.status == "pending" %}
+  <form method="post" action="/creative/assets/{{ a.id }}/review" class="decision">
+    <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><input type="hidden" name="back" value="{{ back }}">
+    <table><thead><tr><th>Look at it and answer</th><th>Yes</th><th>No</th><th>n/a</th></tr></thead><tbody>
+    {% for key, q, na in checklist_items %}<tr><td>{{ q }}</td><td><input type="radio" name="q_{{ key }}" value="yes" aria-label="{{ q }}: yes"></td><td><input type="radio" name="q_{{ key }}" value="no" aria-label="{{ q }}: no"></td><td>{% if na %}<input type="radio" name="q_{{ key }}" value="na" aria-label="{{ q }}: not applicable">{% endif %}</td></tr>{% endfor %}
+    </tbody></table>
+    <label>Type every word you can read on it (checked against the source)</label>
+    <textarea name="visible_text" rows="3" maxlength="1000"></textarea>
+    <label class="check"><input type="checkbox" name="no_text" value="on"> It has no text</label>
+    <input type="text" name="notes" maxlength="500" placeholder="Notes (optional)">
+    <button class="small" type="submit" name="decision" value="approve">Approve visual</button>
+    <button class="small secondary" type="submit" name="decision" value="reject">Reject visual</button>
+  </form>
+  {% elif a.status == "approved" %}
+  {% for w in a.review.get("warnings", []) %}<p class="notice">Approved despite: {{ w }}</p>{% endfor %}
+  <form method="post" action="/creative/assets/{{ a.id }}/withdraw" class="inline"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><input type="hidden" name="back" value="{{ back }}"><button class="small secondary" type="submit">Withdraw approval</button></form>
+  {% endif %}
+</div>
+{% endfor %}
+<form method="post" action="/creative/{{ b.id }}/upload" enctype="multipart/form-data" class="upload">
+  <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><input type="hidden" name="back" value="{{ back }}"><input type="hidden" name="slot" value="{{ sl.slot }}">
+  <label>{{ "Upload a replacement (new version)" if sl.assets else "Upload the finished file" }} <input type="file" name="file" accept="{{ 'video/mp4' if sl.video else 'image/png,image/jpeg,image/gif,image/webp' }}" required></label>
+  <label>Made with <select name="provider">{% for pr in providers %}<option value="{{ pr.name }}">{{ pr.label }}</option>{% endfor %}</select></label>
+  <label>Tool or model version (optional) <input type="text" name="tool" maxlength="80"></label>
+  <label>Changes you made to the prompt (optional) <input type="text" name="settings" maxlength="1000"></label>
+  <label>Alt text <input type="text" name="alt_text" maxlength="400" value="{{ s.get('alt_text', '') }}"></label>
+  <button class="small" type="submit">Upload</button>
+</form>
+{% endfor %}
+{% if b.status == "draft" %}<form method="post" action="/creative/{{ b.id }}/handoff" class="inline"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><input type="hidden" name="back" value="{{ back }}"><button class="small secondary" type="submit">Mark handed off</button></form>{% endif %}
+<form method="post" action="/creative/{{ b.id }}/discard" class="inline"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><input type="hidden" name="back" value="{{ back }}"><button class="small secondary" type="submit">Post without this visual</button></form>
+{% endif %}

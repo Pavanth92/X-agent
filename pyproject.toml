@@ -1,0 +1,84 @@
+[project]
+name = "lgo"
+version = "1.0.0"
+description = "Lokesh Growth OS: local-first content intelligence (research, drafting, analytics). No X automation."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+    "sqlalchemy>=2.0.36",
+    "alembic>=1.14",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "httpx>=0.28",
+    "jinja2>=3.1.4",
+    "python-multipart>=0.0.18",
+    "pyyaml>=6.0.2",
+    "keyring>=25.5",
+    "python-ulid>=3.0",
+    "tzdata>=2024.2",
+    "defusedxml>=0.7.1",
+]
+
+[project.scripts]
+lgo = "lgo.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "pyright>=1.1.390",
+    "pre-commit>=4.0",
+]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lgo"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+extend-exclude = ["docs"]  # Markdown code blocks are illustrative, not formatted
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+ignore = ["S101"]  # assert is fine in tests
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S104", "S105", "S106", "S311", "E501", "RUF001", "RUF003"]
+"src/lgo/content/prompts.py" = ["E501"]  # prompt text reads better unwrapped
+"src/lgo/strategy/*.py" = ["E501"]  # human-readable rationale strings
+"src/lgo/content/packages.py" = ["E501"]  # prompt text
+"src/lgo/content/editor.py" = ["E501"]  # prompt text
+"src/lgo/ops/*.py" = ["E501"]
+"src/lgo/research/*.py" = ["E501", "RUF001"]
+"src/lgo/api/ops_routes.py" = ["E501"]  # dense context dict
+"src/lgo/api/studio23.py" = ["E501"]
+"src/lgo/creative/*.py" = ["E501", "RUF001"]  # prompt text
+"src/lgo/runtime.py" = ["E501"]
+"src/lgo/operator/*.py" = ["E501"]
+"src/lgo/cli.py" = ["E501"]  # operator-facing messages
+# Migrations and migration tests interpolate only constant table names into SQL.
+"alembic/**" = ["E501", "S608", "RUF001"]
+"tests/integration/test_migration_000*.py" = ["E501", "S608"]
+"tests/integration/test_daily_operations.py" = ["S608"]  # constant table names
+"tests/integration/test_creative_learning.py" = ["S608"]
+
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "ollama: needs a running local Ollama server (skipped when unavailable)",
+]

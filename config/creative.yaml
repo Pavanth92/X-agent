@@ -1,0 +1,18 @@
+# Creative production (Phase 2.5). Read from disk only; no model or web content can change it.
+
+# The account's visual direction. Neutral defaults; edit them to match the real brand.
+# Every brief and image prompt uses exactly these lines.
+design:
+  style: "Clean and modern, plenty of empty space, one clear focal point"
+  colours: "Dark background (#14171F), off-white text (#F4F4F2), one blue accent (#7C9CFF)"
+  typography: "Bold sans-serif headline, regular sans-serif body, large enough to read on a phone"
+  consistency: "Same background, accent colour, margins and type on every slide or scene"
+  avoid: "Stock-photo people, 3D gradients, busy textures, decorative clutter"
+
+# Image providers. "manual" = you paste the prompt into a tool yourself and upload the result.
+# A consumer Gemini subscription does not include API access, so it is listed as manual.
+# "api" providers are placeholders: there is no adapter, and they must stay disabled (budget ₹0).
+providers:
+  gemini_app: { kind: manual, label: "Gemini app (pasted by hand)", enabled: true }
+  other_tool: { kind: manual, label: "Another tool or designer", enabled: true }
+  own_design: { kind: manual, label: "Made by hand", enabled: true }

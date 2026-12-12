@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="grid">
+  <section class="card">
+    <h2>Security</h2>
+    <table>{% for c in checks %}<tr><th>{{ c.label }}</th><td>{% if c.ok %}<span class="ok">OK</span>{% else %}<span class="bad">CHECK</span>{% endif %} <span class="muted">{{ c.detail }}</span></td></tr>{% endfor %}</table>
+  </section>
+  <section class="card">
+    <h2>Automation limits</h2>
+    <table>
+      <tr><th>Automation switch</th><td>{{ "on" if automation.automation_enabled else "OFF (stopped)" }}</td></tr>
+      <tr><th>Drafts per day (quality-gated target)</th><td>{{ drafts_today.today }} of {{ automation.daily_draft_target }} today</td></tr>
+      <tr><th>Pause drafting when waiting for review</th><td>{{ automation.review_backlog_limit }}</td></tr>
+      <tr><th>Topics per run</th><td>{{ automation.max_topics_per_run }}</td></tr>
+    </table>
+    <p class="muted">Edit <code>config/automation.yaml</code> to change these. Set <code>automation_enabled: false</code> to stop everything.</p>
+  </section>
+</div>
+<section class="card">
+  <h2>Model usage and budget</h2>
+  <p>Cloud budget ₹{{ "%.2f"|format(budget.cloud_month_limit_minor / 100) }} / month · spent ₹{{ "%.2f"|format(spend.month_minor / 100) }} this month</p>
+  <table><thead><tr><th>Provider</th><th>Status</th><th>Calls (30 days)</th><th>Cost</th></tr></thead>
+  <tbody>{% for provider, st, n, cost in usage %}<tr><td>{{ provider }}</td><td>{{ st }}</td><td>{{ n }}</td><td>₹{{ "%.2f"|format(cost / 100) }}</td></tr>{% endfor %}</tbody></table>
+  <h3>Providers</h3>
+  <table><thead><tr><th>Provider</th><th>Kind</th><th>Enabled</th><th>Models</th></tr></thead>
+  <tbody>{% for p in providers %}<tr><td>{{ p.name }}</td><td>{{ p.kind }}</td><td>{{ p.enabled }}</td><td>{{ p.models }}</td></tr>{% endfor %}</tbody></table>
+  <p class="muted">Creative/image providers: none connected (manual handoff). Connecting one needs your approval and a budget.</p>
+</section>
+<section class="card">
+  <h2>Research sources</h2>
+  <table><thead><tr><th>Key</th><th>Name</th><th>Category</th><th>Tier</th><th>Enabled</th></tr></thead>
+  <tbody>{% for s in sources %}<tr><td>{{ s.key }}</td><td>{{ s.name }}</td><td>{{ s.category.replace("_", " ") }}</td><td>{{ s.tier }}</td><td>{{ s.enabled }}</td></tr>{% endfor %}</tbody></table>
+</section>
+{% endblock %}

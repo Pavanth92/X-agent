@@ -1,0 +1,13 @@
+<section class="card">
+  <h3>Research sources</h3>
+  <table><thead><tr><th>Source</th><th>Status</th><th>HTTP</th><th>Parsed / new / already known</th><th>Newest item</th><th>Last success</th><th>Problem and next try</th></tr></thead>
+  <tbody>{% for h in sources %}<tr>
+    <td>{{ h.name }}<br><span class="muted url">{{ h.final_url or h.url }}</span></td>
+    <td><span class="{{ 'ok' if h.status == 'ok' else ('bad' if h.status == 'failed' else 'tag') }}">{{ h.status }}</span></td>
+    <td>{{ h.http_status or "—" }}</td>
+    <td>{% if h.at %}{{ h.parsed }} / {{ h.added }} / {{ h.duplicates }}{% else %}—{% endif %}</td>
+    <td>{{ h.newest_item or "—" }}</td><td>{{ h.last_success | ist }}</td>
+    <td>{% if h.error %}<span class="err">{{ h.error }}</span>{% if h.retry_after %}<br>Failures in a row: {{ h.failures }}. Not tried again before {{ h.retry_after[:16] }} UTC.{% endif %}{% elif h.truncated %}Feed was over 2 MB; only complete items before the limit were read.{% else %}—{% endif %}</td>
+  </tr>{% endfor %}</tbody></table>
+  <p class="muted">Sources are independent: one failing does not stop the others.</p>
+</section>

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block content %}
+{% if error %}<p class="error" role="alert">Not saved: {{ error }}</p>{% endif %}
+<section class="card">
+  <h2>Experiments</h2>
+  <p class="muted">An experiment generates comparable numbers of review-ready drafts for each selected niche, taking turns between niches. The overall limit of 13 drafts a day still applies, so larger experiments take several days.</p>
+  <table>
+    <thead><tr><th>Experiment</th><th>Niches</th><th>Drafts per niche</th><th>Dates</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for row in experiments %}{% set e = row.e %}
+      <tr>
+        <td>{{ e.name }}{% if e.notes %}<br><span class="muted">{{ e.notes }}</span>{% endif %}</td>
+        <td>{{ row.niches | join(", ") }}</td>
+        <td>{{ e.drafts_per_niche }}</td>
+        <td>{{ e.start_date }} → {{ e.end_date }}</td>
+        <td class="st-{{ 'ok' if e.status == 'active' else 'error' }}">{{ e.status }}{% if e.status == "active" and not row.running %} (outside dates){% endif %}</td>
+        <td class="actions">
+          {% if row.running %}
+          <form method="post" action="/experiments/{{ e.id }}/run"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><button class="small" type="submit">Queue run</button></form>
+          {% endif %}
+          {% if e.status == "active" %}
+          <form method="post" action="/experiments/{{ e.id }}/status/pause"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><button class="small secondary" type="submit">Pause</button></form>
+          {% elif e.status == "paused" %}
+          <form method="post" action="/experiments/{{ e.id }}/status/resume"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><button class="small" type="submit">Resume</button></form>
+          {% endif %}
+          {% if e.status != "completed" %}
+          <form method="post" action="/experiments/{{ e.id }}/status/complete"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><button class="small secondary" type="submit">Complete</button></form>
+          {% endif %}
+          <a href="/results?experiment_id={{ e.id }}">Results</a>
+        </td>
+      </tr>
+    {% else %}<tr><td colspan="6" class="muted">No experiments yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+<section class="card">
+  <h2>New experiment</h2>
+  <form method="post" action="/experiments">
+    <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+    <label for="name">Name</label>
+    <input type="text" id="name" name="name" maxlength="100" required>
+    <label>Niches (select two or more active niches)</label>
+    <div class="checks">
+    {% for n in niches %}{% if n.status == "active" %}
+      <label class="check"><input type="checkbox" name="niche_ids" value="{{ n.id }}"> {{ n.name }}</label>
+    {% endif %}{% endfor %}
+    </div>
+    <div class="grid">
+      <div><label for="drafts_per_niche">Drafts per niche (review-ready)</label><input type="number" id="drafts_per_niche" name="drafts_per_niche" min="1" max="100" value="5" required></div>
+      <div><label for="start_date">Start date</label><input type="date" id="start_date" name="start_date" value="{{ today }}" required></div>
+      <div><label for="end_date">End date</label><input type="date" id="end_date" name="end_date" required></div>
+    </div>
+    <label for="notes">Notes (optional)</label>
+    <input type="text" id="notes" name="notes" maxlength="1000">
+    <button type="submit">Create experiment</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a href="/studio">← Content Studio</a></p>
+<section class="card">
+  {% set p = v.p %}
+  <h2>{{ p.title }}</h2>
+  {% include "_package_body.html" %}
+  <h3>Why it matters</h3><p>{{ p.why_it_matters or "—" }}</p>
+  <h3>Why this format</h3><p>{{ p.format_reason or "—" }}</p>
+  {% if p.body.get("notes") %}<h3>Checks and adjustments</h3><ul class="flags">{% for n in p.body.notes %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
+</section>
+<section class="card">
+  <h3>Source references</h3>
+  {% if v.source %}<p>{{ v.source.text.split("\n")[0] }}<br><span class="muted">{{ p.body.get("source_name") or "" }}</span> <span class="muted url">{{ v.source.url or "" }}</span></p>
+  <p>Evidence: <strong>{{ evidence_labels.get(p.evidence_level, "not recorded (made before Phase 2.5)") }}</strong>{% if p.evidence_level == "summary" %}. The full document was not read; nothing here may suggest that it was.{% elif p.evidence_level == "headline" %}. Only the headline is known.{% endif %}</p>{% endif %}
+  {% if claims %}<ul class="claims">{% for c in claims %}<li><span class="st-{{ 'ok' if c.verdict == 'supported' else 'error' }}">{{ c.verdict }}</span> {{ c.text }}</li>{% endfor %}</ul>{% endif %}
+  {% for t in p.thread or [] %}{% for c in t.get("claims", []) %}<p class="muted">Thread claim: {{ c.claim }} (source: "{{ c.quote }}")</p>{% endfor %}{% endfor %}
+</section>
+{% for r in briefs %}
+<section class="card">
+  <h3>{{ r.b.kind.replace("_", " ") | capitalize }} brief</h3>
+  {% set back = "/studio/" ~ p.id %}{% include "_brief.html" %}
+</section>
+{% endfor %}
+<section class="card">
+  <h3>Quality and approval</h3>
+  <p class="muted">{% for k, val in p.quality.get("scores", {}).items() %}{{ k }} {{ val }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  <p class="muted">{{ p.quality.get("candidates_passed", "—") }} of {{ p.quality.get("candidates", "—") }} candidates passed the checks.</p>
+  <p>Status: <strong>{{ p.status.replace("_", " ") }}</strong>{% if missing %} · still needs your visual approval: {{ missing | join(", ") }}{% endif %}</p>
+  {% if p.status == "in_review" and p.primary_draft_id %}
+  <p class="muted">Approving covers the whole package shown on this page. Visuals are approved separately above.</p>
+  <form method="post" action="/drafts/{{ p.primary_draft_id }}/decision" class="decision">
+    <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+    <input type="text" name="reason" maxlength="500" placeholder="Reason (optional)">
+    <textarea name="edited_text" rows="2" maxlength="600" placeholder="Optional: your edited first post"></textarea>
+    <button type="submit" name="decision" value="approve">Approve package</button>
+    <button type="submit" name="decision" value="reject" class="secondary">Reject package</button>
+  </form>
+  {% elif p.status == "ready" %}<p>Post it yourself on X, then record the link on the <a href="/calendar">Calendar</a>.</p>{% endif %}
+</section>
+<section class="card">
+  <h3>Publication and performance</h3>
+  {% if v.pub %}<p>Published: <span class="url">{{ v.pub.post_url }}</span></p>
+  {% if v.metrics %}<p>{% for k, val in v.metrics.items() %}{{ k.replace("_", " ") }}: {{ "—" if val is none else val }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+  <p><a href="/performance">Add newer numbers</a></p>{% else %}<p class="muted">Not published. This tool never posts.</p>{% endif %}
+</section>
+<section class="card">
+  <h3>Monetisation</h3>
+  <form method="post" action="/studio/{{ p.id }}/monetisation" class="inline">
+    <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+    <select name="opp_id"><option value="">None</option>{% for o in opps %}<option value="{{ o.id }}" {% if p.monetisation_id == o.id %}selected{% endif %}>{{ o.kind }}: {{ o.title }}</option>{% endfor %}</select>
+    <button class="small" type="submit">Link</button>
+  </form>
+</section>
+{% endblock %}

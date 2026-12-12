@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+{% if error %}<p class="error" role="alert">Not saved: {{ error }}</p>{% endif %}
+<section class="card">
+  <h2>Monetisation</h2>
+  <p class="muted">A record of commercial opportunities and what they lead to. Nothing here is promoted automatically. Affiliate and sponsored content must carry a clear disclosure. X's own payout programmes are not assumed to be available.</p>
+  <table>
+    <thead><tr><th>Opportunity</th><th>Type</th><th>Niche</th><th>Partner</th><th>Disclosure</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for o in opps %}
+      <tr><td>{{ o.title }}<br><span class="muted">{{ o.description or "" }}</span></td><td>{{ o.kind.replace("_", " ") }}</td><td>{{ niches.get(o.niche_id or "", "—") }}</td><td>{{ o.partner or "—" }}</td><td>{{ o.disclosure or "—" }}</td><td>{{ o.status }}</td>
+        <td class="actions">{% for st in ["evaluating","active","closed"] %}{% if o.status != st %}<form method="post" action="/monetisation/{{ o.id }}/status/{{ st }}"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><button class="small secondary" type="submit">{{ st }}</button></form>{% endif %}{% endfor %}</td></tr>
+    {% else %}<tr><td colspan="7" class="muted">No opportunities recorded.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+<section class="card">
+  <h3>Add an opportunity</h3>
+  <form method="post" action="/monetisation">
+    <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+    <div class="grid">
+      <div><label>Type</label><select name="kind">{% for k in kinds %}<option value="{{ k }}">{{ k.replace("_", " ") }}</option>{% endfor %}</select></div>
+      <div><label>Niche</label><select name="niche_id"><option value="">Any</option>{% for nid, name in niches.items() %}{% if nid != "general" %}<option value="{{ nid }}">{{ name }}</option>{% endif %}{% endfor %}</select></div>
+    </div>
+    <label>Title</label><input type="text" name="title" maxlength="200" required>
+    <label>Description</label><input type="text" name="description" maxlength="2000">
+    <div class="grid">
+      <div><label>Partner</label><input type="text" name="partner" maxlength="120"></div>
+      <div><label>Disclosure text (required for affiliate/sponsorship)</label><input type="text" name="disclosure" maxlength="200" placeholder="e.g. Affiliate link"></div>
+    </div>
+    <button type="submit">Add</button>
+  </form>
+</section>
+<section class="card">
+  <h3>Commercial signal by niche</h3>
+  <p class="muted">From the link clicks, conversions and revenue you enter on the Performance page. Topics with commercially relevant audiences show up here first; small samples are preliminary.</p>
+  <table>
+    <thead><tr><th>Niche</th><th>Published with numbers</th><th>Link click rate</th><th>Conversion rate (per click)</th><th>Revenue per 1k impressions</th></tr></thead>
+    <tbody>{% for g in signal %}<tr><td>{{ g.group }}</td><td>{{ g.with_metrics }}</td>
+      <td>{{ pct(g.business.link_click_rate.mean) }} <span class="muted">n={{ g.business.link_click_rate.n }}</span></td>
+      <td>{{ pct(g.business.conversion_rate.mean) }} <span class="muted">n={{ g.business.conversion_rate.n }}</span></td>
+      <td>{{ "—" if g.business.revenue_per_1k_impressions.mean is none else "₹%.2f"|format(g.business.revenue_per_1k_impressions.mean) }} <span class="muted">n={{ g.business.revenue_per_1k_impressions.n }}</span></td></tr>
+    {% else %}<tr><td colspan="5" class="muted">No data yet.</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endblock %}

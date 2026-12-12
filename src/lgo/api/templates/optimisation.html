@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h2>Optimisation history</h2>
+  <p class="muted">The optimiser learns from your review decisions, rejection reasons, edits and the numbers you enter. It changes only niche allocation, format priorities and a fixed list of writing guidance. Every change is a new version with its reasons; you can roll back any time, and it rolls back on its own if approvals clearly drop.</p>
+  <form method="post" action="/optimisation/run" class="inline"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><button type="submit">Run optimiser now</button></form>
+</section>
+<div class="grid">
+  <section class="card"><h3>Automatic</h3><ul>{% for x in automatic %}<li>{{ x }}</li>{% endfor %}</ul></section>
+  <section class="card"><h3>Needs your approval</h3><ul>{% for x in approval %}<li>{{ x }}</li>{% endfor %}</ul></section>
+  <section class="card"><h3>Never</h3><ul>{% for x in never %}<li>{{ x }}</li>{% endfor %}</ul></section>
+</div>
+<section class="card">
+  <h3>Is the optimiser working?</h3>
+  <p class="notice">{{ learning }}</p>
+  <p class="muted">Based on {{ cov.reviews }} reviewed drafts, {{ cov.published }} published posts, {{ cov.audience_posts }} with usable audience numbers, {{ cov.commercial_posts }} with commercial numbers ({{ cov.outliers }} with unusual reach).</p>
+  <table><thead><tr><th>Version</th><th>What changed</th><th>Expected</th><th>Reviews</th><th>Published</th><th>Measured</th><th>Observed</th><th>Conclusion</th></tr></thead><tbody>
+  {% for e in evaluations %}<tr><td>{{ e.version }}</td><td>{% for c in e.row.changes %}{{ c }}<br>{% else %}baseline{% endfor %}</td><td>{{ e.row.expected }}</td><td>{{ e.row.reviews_n }}</td><td>{{ e.row.published_n }}</td><td>{{ e.row.performance_n }}</td><td>{{ e.row.observed.get("statement", "—") }}</td><td>{{ e.row.conclusion.replace("_", " ") }}</td></tr>
+  {% else %}<tr><td colspan="8" class="muted">No records yet.</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+<section class="card">
+  <h3>Recommendations waiting for you</h3>
+  <table><tbody>
+  {% for r in recs %}
+    <tr><td>{{ r.title }}<br><span class="muted">{{ r.rationale }}</span></td><td>{{ r.status }}</td>
+      <td class="actions">{% if r.status == "pending" %}
+        <form method="post" action="/optimisation/recommendation/{{ r.id }}/approve"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><button class="small" type="submit">Approve</button></form>
+        <form method="post" action="/optimisation/recommendation/{{ r.id }}/dismiss"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><button class="small secondary" type="submit">Dismiss</button></form>
+      {% endif %}</td></tr>
+  {% else %}<tr><td class="muted">None.</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+{% for v in versions %}
+<section class="card">
+  <h3>Version {{ v.version }} <span class="muted">· {{ v.origin }} · {{ v.status }} · {{ fmt_when(v.activated_at) }}</span></h3>
+  <ul>{% for r in v.rationale %}<li>{{ r.change }}{% if r.why %} <span class="muted">— {{ r.why }}</span>{% endif %}</li>{% endfor %}</ul>
+  <p class="muted">Niche shares: {% for nid, w in v.params.get("niche_weights", {}).items() %}{{ names.get(nid, nid) }} {{ (w * 100) | round(0) }}%{% if not loop.last %} · {% endif %}{% else %}equal{% endfor %}<br>
+  Format priorities: {% for f, w in v.params.get("format_weights", {}).items() %}{{ f }} {{ (w * 100) | round(0) }}%{% if not loop.last %} · {% endif %}{% else %}default{% endfor %}<br>
+  Guidance: {% set g = v.params.get("guidance", {}) %}{% for k in g.get("global", []) %}"{{ library[k] }}" {% endfor %}{% for nid, ks in g.get("niches", {}).items() %}{% for k in ks %}[{{ names.get(nid, nid) }}] "{{ library[k] }}" {% endfor %}{% endfor %}{% if not g.get("global") and not g.get("niches") %}none{% endif %}</p>
+  {% if v.evaluation %}<p class="muted">Evaluation: {{ v.evaluation }}</p>{% endif %}
+  {% if v.status != "active" %}
+  <form method="post" action="/optimisation/rollback/{{ v.id }}" class="inline"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><button class="small secondary" type="submit">Roll back to these settings</button></form>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

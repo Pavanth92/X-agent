@@ -1,0 +1,62 @@
+# --- Local data: never commit ---
+data/
+!data/.gitkeep
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+backups/
+exports/
+imports/
+*.csv
+tweets.js
+
+# --- This computer only ---
+config/*.local.yaml
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets*.json
+*credentials*.json
+*cookies*.json
+
+# --- Browser state from legacy projects: never commit ---
+browser_profile/
+**/browser_profile/
+x_session_cookies.json
+
+# --- Python / tooling ---
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.pyright/
+build/
+dist/
+.coverage
+htmlcov/
+
+# --- OS / editors ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# --- Legacy X agents: runtime state, logs and personal history ---
+agent17_history.json
+*_history.json
+*_state.json
+agent32_control.json
+*.log
+logs/
+lgo-backups/
+lgo-imports/
+lgo-logs/

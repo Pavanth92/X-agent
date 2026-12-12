@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"allowEval": false, "includeIndicatorStyles": false, "selfRequestsOnly": true, "allowScriptTags": false}'>
+  <title>Lokesh Growth OS</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/vendor/htmx.min.js" defer></script>
+  <script src="/static/copy.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Lokesh Growth OS</h1>
+    <p class="muted">Local research and drafting tool. No X login, no posting, no engagement automation.</p>
+    <nav>
+      <a href="/">Overview</a><a href="/ops">Operations</a><a href="/operator">Operator</a><a href="/niches">Strategy &amp; niches</a><a href="/research">Research desk</a><a href="/backlog">Idea backlog</a>
+      <a href="/studio">Content Studio</a><a href="/creative">Creative Studio</a><a href="/calendar">Calendar</a><a href="/review">Review</a>
+      <a href="/analytics">Analytics</a><a href="/experiments">Experiments</a><a href="/optimisation">Optimisation</a><a href="/monetisation">Monetisation</a>
+      <a href="/performance">Performance</a><a href="/settings">Settings &amp; usage</a>
+    </nav>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

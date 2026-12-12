@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h2>Content Studio</h2>
+  <p class="muted">Each content package is one opportunity: format, draft, thread, creative brief, sources, scores and status. Formats are chosen per opportunity; some ideas are saved for later or rejected instead.</p>
+  <form method="get" action="/studio" class="filters">
+    <label>Status <select name="status_filter"><option value="">All</option>
+      {% for st in ["in_review","approved","awaiting_assets","ready","published","saved_for_later","rejected_by_planner","rejected"] %}
+      <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st.replace("_", " ") }}</option>{% endfor %}
+    </select></label>
+    <button class="small" type="submit">Filter</button>
+  </form>
+  <table>
+    <thead><tr><th>Package</th><th>Niche</th><th>Format</th><th>Objective</th><th>Status</th><th>Assets</th><th>Score</th></tr></thead>
+    <tbody>
+    {% for v in pkgs %}{% set p = v.p %}
+      <tr>
+        <td><a href="/studio/{{ p.id }}">{{ p.title }}</a>{% if v.text %}<br><span class="muted">{{ v.text[:140] }}</span>{% endif %}</td>
+        <td>{{ v.niche }}</td><td>{{ p.format.replace("_", " ") }}{% if v.thread %} ({{ v.thread | length + 1 }} posts){% endif %}</td>
+        <td>{{ (p.objective or "").replace("_", " ") }}</td><td>{{ p.status.replace("_", " ") }}</td>
+        <td>{% if p.needs_asset %}{{ v.assets | length }} / {{ v.briefs | length }}{% else %}—{% endif %}</td>
+        <td>{{ p.quality.get("selected_score") or "—" }}</td>
+      </tr>
+    {% else %}<tr><td colspan="7" class="muted">No packages yet. Use "Queue strategy-driven run" on the Overview.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

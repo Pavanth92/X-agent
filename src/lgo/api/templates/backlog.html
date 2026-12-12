@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h2>Saved for later</h2>
+  <p class="muted">Ideas the planner chose not to develop yet. "Draft on next run" sends the topic back to the queue.</p>
+  <table>
+    <thead><tr><th>Idea</th><th>Niche</th><th>Planned format</th><th>Why saved</th><th></th></tr></thead>
+    <tbody>
+    {% for p in saved %}
+      <tr><td>{{ p.title }}</td><td>{{ names.get(p.niche_id or "", "General") }}</td><td>{{ p.format.replace("_", " ") }}</td>
+        <td>{{ p.body.get("planner_reason", "") }}{% for n in p.body.get("notes", []) %}<br><span class="muted">{{ n }}</span>{% endfor %}</td>
+        <td class="actions">
+          <form method="post" action="/backlog/{{ p.id }}/requeue"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><button class="small" type="submit">Draft on next run</button></form>
+          <form method="post" action="/backlog/{{ p.id }}/discard"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><button class="small secondary" type="submit">Discard</button></form>
+        </td></tr>
+    {% else %}<tr><td colspan="5" class="muted">Nothing saved for later.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+<section class="card">
+  <h2>Topics waiting to be drafted</h2>
+  <table>
+    <thead><tr><th>Topic</th><th>Niche</th><th>Angle</th></tr></thead>
+    <tbody>
+    {% for t in pending %}<tr><td>{{ t.title }}</td><td>{{ names.get(t.niche_id or "", "General") }}</td><td>{{ (t.summary or "").split("\n")[0] }}</td></tr>
+    {% else %}<tr><td colspan="3" class="muted">None.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

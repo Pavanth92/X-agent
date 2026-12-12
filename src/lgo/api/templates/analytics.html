@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h2>Analytics</h2>
+  <form method="get" action="/analytics" class="filters">
+    <label>Compare by <select name="dimension">{% for k, label in dimensions.items() %}<option value="{{ k }}" {% if k == dimension %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <button class="small" type="submit">Show</button>
+    <a href="/results">Niche results with filters →</a>
+  </form>
+  <p class="notice">Last 90 days, {{ total }} drafts that reached review. Editorial quality, audience performance and business performance are shown separately: a post that spread widely but was flagged inaccurate never counts as a success. Rates use only posts with at least {{ min_exposure }} impressions, so very different exposure is not compared directly. Fewer than {{ preliminary_n }} measured posts = preliminary.</p>
+</section>
+<section class="card">
+  <h3>Can anything be called a winner?</h3>
+  <p><strong>Audience:</strong> {{ audience_verdict }}</p>
+  <p><strong>Commercial:</strong> {{ commercial_verdict }}</p>
+  <p class="muted">Audience score: rank among comparable posts on replies, reposts, bookmarks, profile visits and follows per impression. Likes and impressions are shown but never scored. Missing numbers are skipped, never counted as zero. Posts with unusual reach: {{ outlier_n }} (ranks limit their effect).</p>
+</section>
+<section class="card">
+  <h3>Editorial quality (your review decisions)</h3>
+  <table>
+    <thead><tr><th>{{ dimensions[dimension] }}</th><th>Reviewed</th><th>Approved</th><th>Approval rate</th><th>Edited before approval</th></tr></thead>
+    <tbody>{% for g in groups %}<tr><td>{{ g.group }}</td><td>{{ g.reviewed }}</td><td>{{ g.approved }}</td><td>{{ pct(g.approval_rate) }}</td><td>{{ g.edited }}</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">No reviewed drafts yet.</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+<section class="card">
+  <h3>Audience performance (numbers you entered)</h3>
+  <table>
+    <thead><tr><th>{{ dimensions[dimension] }}</th><th>Published</th><th>With numbers (coverage)</th><th>Low-exposure excluded</th><th>Flagged</th><th>Median impressions</th><th>Engagement</th><th>Replies</th><th>Reposts</th><th>Bookmarks</th><th>Profile visits</th><th>Follows / 1k</th></tr></thead>
+    <tbody>{% for g in groups %}<tr>
+      <td>{{ g.group }}{% if g.preliminary %}<br><span class="tag">preliminary</span>{% endif %}</td>
+      <td>{{ g.published }}</td><td>{{ g.with_metrics }} ({{ pct(g.coverage) }})</td><td>{{ g.low_exposure_excluded }}</td><td>{{ g.flagged }}</td>
+      <td>{{ "—" if g.median_impressions is none else "{:,.0f}".format(g.median_impressions) }}</td>
+      {% for k in ["engagement","reply","repost","bookmark","profile_visit"] %}<td>{{ pct(g.rates[k].mean) }} <span class="muted">n={{ g.rates[k].n }}</span></td>{% endfor %}
+      <td>{{ "—" if g.rates.follows_per_1k.mean is none else "%.2f"|format(g.rates.follows_per_1k.mean) }} <span class="muted">n={{ g.rates.follows_per_1k.n }}</span></td>
+    </tr>{% endfor %}</tbody>
+  </table>
+</section>
+<section class="card">
+  <h3>Business performance</h3>
+  <table>
+    <thead><tr><th>{{ dimensions[dimension] }}</th><th>Link click rate</th><th>Conversion rate (per click)</th><th>Revenue per 1k impressions</th></tr></thead>
+    <tbody>{% for g in groups %}<tr><td>{{ g.group }}</td>
+      <td>{{ pct(g.business.link_click_rate.mean) }} <span class="muted">n={{ g.business.link_click_rate.n }}</span></td>
+      <td>{{ pct(g.business.conversion_rate.mean) }} <span class="muted">n={{ g.business.conversion_rate.n }}</span></td>
+      <td>{{ "—" if g.business.revenue_per_1k_impressions.mean is none else "₹%.2f"|format(g.business.revenue_per_1k_impressions.mean) }} <span class="muted">n={{ g.business.revenue_per_1k_impressions.n }}</span></td>
+    </tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endblock %}

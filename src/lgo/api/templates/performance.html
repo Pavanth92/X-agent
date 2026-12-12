@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block content %}
+{% if error %}<p class="error" role="alert">Not saved: {{ error }}</p>{% endif %}
+<section class="card">
+  <h2>Record a post you published manually</h2>
+  <p class="muted">For approved drafts you posted yourself on X. Copy the numbers from X's analytics. Leave a field blank if you don't have it: blank is stored as "unknown", never as zero. Nothing here connects to X.</p>
+  {% for d in approved %}
+  <form method="post" action="/performance/{{ d.id }}/publish" class="card inner">
+    <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+    <p><strong>{{ d.niche }}</strong> · {{ d.text }}</p>
+    <div class="grid">
+      <div><label>X post link or id</label><input type="text" name="post_ref" required placeholder="https://x.com/your_handle/status/…"></div>
+      <div><label>Published at (IST)</label><input type="datetime-local" name="published_at" required></div>
+    </div>
+    <label>Final text, if you edited it before posting (optional)</label>
+    <textarea name="final_text" rows="2" maxlength="2000"></textarea>
+    <div class="metrics">
+      {% for f in fields %}<label>{{ f.replace("_", " ") }}<input type="number" name="{{ f }}" min="0"></label>{% endfor %}
+      <label>revenue (₹)<input type="number" name="revenue_inr" min="0" step="0.01"></label>
+    </div>
+    <button type="submit">Save</button>
+  </form>
+  {% else %}
+  <p class="muted">No approved drafts waiting to be recorded.</p>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <h2>Published posts</h2>
+  <table>
+    <thead><tr><th>Post</th><th>Niche</th><th>Published</th><th>Latest numbers</th><th>Rates</th><th>Add a newer snapshot</th></tr></thead>
+    <tbody>
+    {% for p in published %}
+      <tr>
+        <td>{{ p.text }}<br><span class="muted url">{{ p.ref }}</span></td>
+        <td>{{ p.niche }}</td>
+        <td>{{ p.when }}</td>
+        <td>{% for k, v in p.metrics.items() %}{{ k.replace("_", " ") }}: {{ "—" if v is none else v }}<br>{% endfor %}<span class="muted">as of {{ p.captured }}</span></td>
+        <td>{% for k, v in p.rates.items() %}{{ k }}: {{ v }}<br>{% endfor %}</td>
+        <td>
+          <form method="post" action="/performance/publication/{{ p.id }}/metrics" class="metrics small-form">
+            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+            {% for f in fields %}<input type="number" name="{{ f }}" min="0" placeholder="{{ f.replace('_', ' ') }}" aria-label="{{ f }}">{% endfor %}
+            <input type="number" name="revenue_inr" min="0" step="0.01" placeholder="revenue ₹" aria-label="revenue in rupees">
+            <button class="small" type="submit">Add</button>
+          </form>
+          <form method="post" action="/performance/publication/{{ p.id }}/flag" class="inline">
+            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+            <select name="flag" aria-label="quality flag"><option value="">No problem</option><option value="inaccurate">Turned out inaccurate</option><option value="misleading">Misleading</option></select>
+            <button class="small secondary" type="submit">Set flag</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}<tr><td colspan="6" class="muted">No published posts recorded yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <p class="muted">Engagement rate = (likes + replies + reposts + bookmarks) ÷ impressions, shown only when all five numbers are known. Follows per 1,000 impressions = follows ÷ impressions × 1000.</p>
+</section>
+{% endblock %}

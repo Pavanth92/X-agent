@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h2>Experiment results by niche</h2>
+  <form method="get" action="/results" class="filters">
+    <label>From <input type="date" name="date_from" value="{{ f.date_from or '' }}"></label>
+    <label>To <input type="date" name="date_to" value="{{ f.date_to or '' }}"></label>
+    <label>Niche <select name="niche_id"><option value="">All</option>{% for n in niches %}<option value="{{ n.id }}" {% if f.niche_id == n.id %}selected{% endif %}>{{ n.name }}</option>{% endfor %}</select></label>
+    <label>Format <select name="content_format"><option value="">All</option>{% for x in formats %}<option value="{{ x }}" {% if f.content_format == x %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></label>
+    <label>Experiment <select name="experiment_id"><option value="">All</option>{% for e in experiments %}<option value="{{ e.id }}" {% if f.experiment_id == e.id %}selected{% endif %}>{{ e.name }}</option>{% endfor %}</select></label>
+    <button class="small" type="submit">Apply</button>
+  </form>
+  <p class="notice">These are descriptive numbers, not proof. No niche is declared a winner. With fewer than {{ preliminary_n }} published posts in a niche, treat its results as preliminary: one strong post can move the averages a lot. Averages use only posts where that number was entered; <em>n</em> shows how many.</p>
+  <table>
+    <thead><tr>
+      <th>Niche</th><th>Drafts generated</th><th>Sent to review</th><th>Approved</th><th>Published</th>
+      <th>Avg impressions</th><th>Median impressions</th><th>Avg engagement rate</th><th>Avg bookmark rate</th><th>Avg reply rate</th><th>Avg follows / 1k</th>
+    </tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td>{{ r.niche_name }}{% if r.preliminary %}<br><span class="tag">preliminary</span>{% endif %}</td>
+        <td>{{ r.generated }}</td><td>{{ r.selected }}</td><td>{{ r.approved }}</td><td>{{ r.published }}</td>
+        <td>{{ "—" if r.impressions.mean is none else "{:,.0f}".format(r.impressions.mean) }} <span class="muted">n={{ r.impressions.n }}</span></td>
+        <td>{{ "—" if r.impressions.median is none else "{:,.0f}".format(r.impressions.median) }} <span class="muted">n={{ r.impressions.n }}</span></td>
+        <td>{{ fmt_rate(r.engagement_rate.mean) }} <span class="muted">n={{ r.engagement_rate.n }}</span></td>
+        <td>{{ fmt_rate(r.bookmark_rate.mean) }} <span class="muted">n={{ r.bookmark_rate.n }}</span></td>
+        <td>{{ fmt_rate(r.reply_rate.mean) }} <span class="muted">n={{ r.reply_rate.n }}</span></td>
+        <td>{{ "—" if r.follows_per_1k.mean is none else "%.2f" | format(r.follows_per_1k.mean) }} <span class="muted">n={{ r.follows_per_1k.n }}</span></td>
+      </tr>
+    {% else %}<tr><td colspan="11" class="muted">No drafts match these filters.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

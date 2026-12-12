@@ -1,0 +1,19 @@
+{# expects v (package view) #}
+{% set p = v.p %}
+<p><span class="tag-niche">{{ v.niche }}</span> · {{ p.format.replace("_", " ") }} · {{ (p.objective or "").replace("_", " ") }} · pillar: {{ p.pillar or "—" }} · status: <strong>{{ p.status.replace("_", " ") }}</strong>{% if v.suggested %} · suggested time {{ v.suggested }}{% endif %}</p>
+{% if v.text %}
+<label>Post {{ "1" if v.thread else "" }}</label>
+<textarea id="post-{{ p.id }}-1" rows="3" readonly>{{ v.text }}{% if v.disclosure %}
+
+{{ v.disclosure }}{% endif %}</textarea>
+<button class="small" type="button" data-copy="post-{{ p.id }}-1">Copy</button>
+{% endif %}
+{% for t in v.thread %}
+<label>Post {{ loop.index + 1 }}</label>
+<textarea id="post-{{ p.id }}-{{ loop.index + 1 }}" rows="3" readonly>{{ t }}</textarea>
+<button class="small" type="button" data-copy="post-{{ p.id }}-{{ loop.index + 1 }}">Copy</button>
+{% endfor %}
+{% if p.cta %}<p class="muted">Suggested CTA (optional): {{ p.cta }}</p>{% endif %}
+{% if v.disclosure %}<p class="notice">Monetised content: include the disclosure "{{ v.disclosure }}".</p>{% endif %}
+{% if v.assets %}<p>Approved media:</p><div class="assets">{% for a in v.assets %}<figure>{% if a.asset_type == "video" %}<a href="/assets/{{ a.id }}">Video</a>{% else %}<img src="/assets/{{ a.id }}" alt="{{ a.alt_text or '' }}">{% endif %}<figcaption class="muted">{{ a.provider }} · version {{ a.version }} · alt: {{ a.alt_text or "—" }}</figcaption></figure>{% endfor %}</div>{% endif %}
+{% if v.missing and p.status not in ("rejected", "published") %}<p class="notice">Waiting for a visual and your approval: {{ v.missing | join(", ") }}. See the <a href="/studio/{{ p.id }}">package</a>.</p>{% endif %}

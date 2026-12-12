@@ -1,0 +1,68 @@
+<section class="card">
+  <h2>Latest results</h2>
+  {% for d in drafts %}
+  <article class="draft">
+    <p class="muted">{{ d.created }} · {{ d.author }} · idea: “{{ d.idea }}”</p>
+    <pre>{{ d.text }}</pre>
+  </article>
+  {% else %}
+  <p class="muted">No results yet.</p>
+  {% endfor %}
+</section>
+
+<div class="grid">
+  <section class="card">
+    <h2>Job queue</h2>
+    <table>
+      <thead><tr><th>Created</th><th>Kind</th><th>Status</th><th>Attempts</th><th>Last error</th><th></th></tr></thead>
+      <tbody>
+      {% for j in jobs %}
+        <tr>
+          <td>{{ j.created }}</td><td>{{ j.kind }}</td><td class="st-{{ j.status }}">{{ j.status }}</td><td>{{ j.attempts }}</td>
+          <td class="err">{{ j.error }}</td>
+          <td>{% if j.status == "queued" %}
+            <form method="post" action="/jobs/{{ j.id }}/cancel">
+              <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+              <button type="submit" class="small">Cancel</button>
+            </form>{% endif %}</td>
+        </tr>
+      {% else %}<tr><td colspan="6" class="muted">No jobs.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Recent runs</h2>
+    <table>
+      <thead><tr><th>Started</th><th>Pipeline</th><th>Try</th><th>Status</th><th>Error</th></tr></thead>
+      <tbody>
+      {% for r in runs %}
+        <tr><td>{{ r.started }}</td><td>{{ r.pipeline }}</td><td>{{ r.attempt }}</td><td class="st-{{ r.status }}">{{ r.status }}</td><td class="err">{{ r.error }}</td></tr>
+      {% else %}<tr><td colspan="5" class="muted">No runs.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+
+<section class="card">
+  <h2>API usage and budget</h2>
+  <p>Cloud budget: ₹{{ "%.2f" | format(budget.cloud_month_limit_minor / 100) }} per month, ₹{{ "%.2f" | format(budget.cloud_day_limit_minor / 100) }} per day.
+     Cloud spend: ₹{{ "%.2f" | format(spend.month_minor / 100) }} this month, ₹{{ "%.2f" | format(spend.day_minor / 100) }} today (IST).</p>
+  <table>
+    <thead><tr><th>Provider</th><th>Status</th><th>Calls (30 days)</th><th>Cost</th></tr></thead>
+    <tbody>
+    {% for provider, st, n, cost in usage %}
+      <tr><td>{{ provider }}</td><td>{{ st }}</td><td>{{ n }}</td><td>₹{{ "%.2f" | format(cost / 100) }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">No provider calls yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <h3>Latest provider calls</h3>
+  <table>
+    <thead><tr><th>When</th><th>Provider</th><th>Model</th><th>Status</th><th>Latency</th><th>Tokens</th><th>Cost</th><th>Sent</th></tr></thead>
+    <tbody>
+    {% for c in calls %}
+      <tr><td>{{ c.when }}</td><td>{{ c.provider }}</td><td>{{ c.model }}</td><td class="st-{{ c.status }}">{{ c.status }}</td><td>{{ c.latency }}</td><td>{{ c.tokens }}</td><td>{{ c.cost }}</td><td>{{ c.sent }}</td></tr>
+    {% else %}<tr><td colspan="8" class="muted">None.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>

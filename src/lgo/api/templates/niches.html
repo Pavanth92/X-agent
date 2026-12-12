@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+{% if error %}<p class="error" role="alert">Not saved: {{ error }}</p>{% endif %}
+<section class="card">
+  <h2>Niche profiles</h2>
+  <p class="muted">Niches are experiments, not permanent positioning. Pausing stops new drafts; archiving hides the niche from new experiments but keeps its history.</p>
+  <table>
+    <thead><tr><th>Niche</th><th>Status</th><th>Audience</th><th>Formats</th><th>Sources</th><th></th></tr></thead>
+    <tbody>
+    {% for n in niches %}
+      <tr>
+        <td><a href="/niches/{{ n.id }}">{{ n.name }}</a><br><span class="muted">{{ n.description }}</span></td>
+        <td class="st-{{ 'ok' if n.status == 'active' else 'error' }}">{{ n.status }}</td>
+        <td>{{ n.audience }}</td>
+        <td>{{ n.formats | join(", ") }}</td>
+        <td>{{ n.source_keys | join(", ") or "all" }}</td>
+        <td class="actions">
+          {% if n.status == "active" %}
+          <form method="post" action="/niches/{{ n.id }}/run"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><button class="small" type="submit">Queue run</button></form>
+          <form method="post" action="/niches/{{ n.id }}/status/pause"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><button class="small secondary" type="submit">Pause</button></form>
+          {% elif n.status == "paused" %}
+          <form method="post" action="/niches/{{ n.id }}/status/resume"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><button class="small" type="submit">Resume</button></form>
+          {% endif %}
+          {% if n.status != "archived" %}
+          <form method="post" action="/niches/{{ n.id }}/status/archive"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><button class="small secondary" type="submit">Archive</button></form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+<section class="card">
+  <h2>Create a niche</h2>
+  <form method="post" action="/niches">
+    <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+    {% set v = form %}
+    {% include "_niche_fields.html" %}
+    <button type="submit">Create niche</button>
+  </form>
+</section>
+{% endblock %}

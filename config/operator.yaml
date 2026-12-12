@@ -1,0 +1,32 @@
+# The autonomous operator (Phase 2.7). Read from disk only; nothing in the database, on the
+# web or in model output can change it. The stop switch in automation.yaml overrides it.
+operator_enabled: false
+keep_awake: true              # keep Windows from sleeping while the supervisor runs
+
+# Production
+daily_items: 13               # accepted items wanted per IST day; weak drafts never fill the gap
+produce_every_min: 45
+max_produce_runs: 16          # per IST day
+max_model_minutes: 180        # local model time per IST day
+job_deadline_min: 40
+
+# Editorial decisions: shadow = record what it would do; auto = decide without a person
+editorial_mode: shadow
+min_total: 3.8
+min_hook: 3.0
+
+# Publishing: off | test (one item in total) | handoff. test and handoff also need the owner's
+# consent and a provider; handoff needs a verified test post. Never an X login or the X website.
+publishing_mode: "off"
+publishing_provider: ""       # buffer | typefully | metricool
+owner_consent: ""             # who agreed and when, e.g. "Lokesh, 2 Dec 2026"
+publishing_verified: ""       # link of the verified test post
+publish_cap: 13               # per IST day
+min_gap_min: 45
+first_slot_ist: "08:00"
+last_slot_ist: "22:00"
+
+# Goal, for honest measurement only
+goal_impressions: 500000
+goal_days: 30
+goal_start: ""                # YYYY-MM-DD

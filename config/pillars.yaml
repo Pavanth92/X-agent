@@ -1,0 +1,18 @@
+# Content pillars. Positioning CONFIRMED: hybrid business / AI / technology / building, English.
+# Shares are ASSUMPTIONS for later testing, never quotas (no daily posting quota, D6).
+pillars:
+  - key: building
+    name: Building in public
+    description: What Lokesh actually built, tried or broke, and what he learned. Real projects only.
+  - key: ai_tech
+    name: AI and technology
+    description: Practical observations about AI tools and technology, from real use.
+  - key: business
+    name: Business
+    description: Business lessons and questions grounded in Lokesh's own experience or cited sources.
+  - key: questions_takes
+    name: Honest questions and takes
+    description: Genuine questions and one clear opinion per post.
+  - key: humour
+    name: Humour
+    description: Observational humour tied to work, tech or building. No persona content.

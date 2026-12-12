@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h2>Autonomous operator</h2>
+  <div class="tiles">
+    <div class="tile"><span class="big st-{{ 'ok' if alive else 'error' }}">{{ "running" if alive else "not running" }}</span><span class="muted">supervisor (since {{ since }})</span></div>
+    <div class="tile"><span class="big">{{ accepted }} / {{ cfg.daily_items }}</span><span class="muted">items accepted today ({{ made }} drafted)</span></div>
+    <div class="tile"><span class="big">{{ published }}</span><span class="muted">confirmed posts (all time)</span></div>
+    <div class="tile"><span class="big">{{ "unknown" if goal.measured is none else "{:,}".format(goal.measured) }}</span><span class="muted">impressions of {{ "{:,}".format(goal.target) }}</span></div>
+  </div>
+  {% if problem %}<p class="error">{{ problem }}. Everything is off until it is fixed.</p>{% endif %}
+  {% if not automation %}<p class="error">The stop switch is on. See Operations.</p>{% endif %}
+  <p>{{ goal.statement }}</p>
+  <p class="muted">Editorial: <strong>{{ cfg.editorial_mode }}</strong> · Publishing: <strong>{{ cfg.publishing_mode }}</strong>{% if cfg.publishing_mode == "off" %} (nothing leaves this computer){% endif %} · local model today: {{ minutes }} of {{ cfg.max_model_minutes }} minutes · next production: {{ why_not or "due" }}</p>
+  <form method="post" action="/operator/enabled" class="inline"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><input type="hidden" name="state" value="{{ 'off' if cfg.operator_enabled else 'on' }}"><button type="submit" class="{{ 'secondary' if cfg.operator_enabled else '' }}">{{ "Turn operator off" if cfg.operator_enabled else "Turn operator on" }}</button></form>
+</section>
+<section class="card">
+  <h3>Alerts</h3>
+  {% for a in alerts %}<p><span class="{{ 'bad' if a.severity == 'critical' else 'tag' }}">{{ a.severity }}</span> {{ a.message }} <span class="muted">({{ a.count }}×, last {{ a.last_seen | ist }})</span></p>
+  <form method="post" action="/operator/alerts/{{ a.key }}/resolve" class="inline"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><button class="small secondary" type="submit">Dismiss</button></form>
+  {% else %}<p class="muted">None.</p>{% endfor %}
+</section>
+<section class="card">
+  <h3>Publishing queue</h3>
+  <table><thead><tr><th>Slot</th><th>Status</th><th>Post</th><th></th></tr></thead><tbody>
+  {% for q in queue %}<tr><td>{{ q.when }}<br><span class="muted">{{ q.i.window }}</span></td><td>{{ q.i.status }}{% if q.i.post_url %}<br><span class="url">{{ q.i.post_url }}</span>{% endif %}{% if q.i.error %}<br><span class="err">{{ q.i.error }}</span>{% endif %}</td><td>{% for p in q.i.posts %}{{ p }}<br>{% endfor %}</td>
+  <td>{% if q.i.status == "queued" %}<form method="post" action="/operator/queue/{{ q.i.id }}/cancel"><input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}"><button class="small secondary" type="submit">Cancel</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">Empty.</td></tr>{% endfor %}</tbody></table>
+</section>
+<section class="card">
+  <h3>Editorial decisions today</h3>
+  <p class="muted">{% for k, v in decided.items() %}{{ k }} {{ v }}{% if not loop.last %} · {% endif %}{% else %}None yet.{% endfor %} These are automatic and are never used as your feedback. Held items wait for you in Review.</p>
+  <table><thead><tr><th>When</th><th>Decision</th><th>Post</th><th>Why</th></tr></thead><tbody>
+  {% for d in decisions %}<tr><td>{{ d.when }}</td><td>{{ d.a.decision }}{% if d.a.mode == "shadow" %} (shadow){% endif %}</td><td>{{ d.text }}</td><td>{% for r in d.a.reasons %}{{ r }}<br>{% else %}score {{ d.a.facts.get("total") }}, worth reading {{ d.a.facts.get("worth_reading") }}/5{% endfor %}</td></tr>{% endfor %}</tbody></table>
+</section>
+<section class="card">
+  <h3>Controlled tests</h3>
+  <table><thead><tr><th>Test</th><th>Status</th><th>Groups</th><th>Result</th></tr></thead><tbody>
+  {% for t in tests %}<tr><td>{{ t.dimension }}</td><td>{{ t.status }}</td><td>{% for a in t.arms %}{{ a }}: {{ t.result.get("counts", {}).get(a, {}).get("assigned", 0) }} assigned, {{ t.result.get("counts", {}).get(a, {}).get("measured", 0) }} measured<br>{% endfor %}</td><td>{{ t.result.get("statement", "—") }}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">None yet.</td></tr>{% endfor %}</tbody></table>
+</section>
+<section class="card">
+  <h3>Recent jobs</h3>
+  <table><tbody>{% for r in recent %}<tr><td>{{ r.when }}</td><td>{{ r.j.kind }}</td><td>{{ r.j.status }}{% if r.j.last_error %} <span class="err">{{ r.j.last_error }}</span>{% endif %}</td></tr>{% endfor %}</tbody></table>
+  <h3>Publishing and supervisor log</h3>
+  <table><tbody>{% for l in log %}<tr><td>{{ l.when }}</td><td>{{ l.e.actor }}</td><td>{{ l.e.action }}</td><td class="muted">{{ l.e.detail }}</td></tr>{% endfor %}</tbody></table>
+  <p class="muted">Hand-off folder: {{ folder }}</p>
+</section>
+{% endblock %}

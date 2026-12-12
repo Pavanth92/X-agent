@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a href="/">← Dashboard</a></p>
+
+<section class="card">
+  <h2>Review queue</h2>
+  <p class="muted">
+    {{ content.today }} of {{ content.target }} drafts selected today (IST) · {{ content.backlog }} waiting (pauses at {{ content.backlog_limit }}).
+    Approving a draft records your decision only. Nothing is posted to X.
+  </p>
+</section>
+
+{% for d in items %}
+<article class="card review">
+  <div class="review-head">
+    <span class="score">{{ "%.2f" | format(d.total) if d.total is not none else "—" }}</span>
+    <span class="tag-niche">{{ d.niche }}{% if d.experiment %} · experiment{% endif %}</span>
+    <span class="muted">{{ d.format }} · {{ d.chars }} chars · {{ d.created }}</span>
+  </div>
+  <pre class="post">{{ d.text }}</pre>
+  {% if d.editor.status == "revised" %}
+  <details><summary>Edited by the editor stage (fact-rechecked). Show original</summary>
+    <pre class="post">{{ d.editor.original }}</pre><p class="muted">Editor notes: {{ d.editor.notes }}</p></details>
+  {% elif d.editor.status == "rejected" %}
+  <details><summary>Editor revision rejected, original kept</summary>
+    <p class="muted">Why: {{ d.editor.notes }}</p>{% if d.editor.rejected_text %}<pre class="post">{{ d.editor.rejected_text }}</pre>{% endif %}</details>
+  {% elif d.editor.status == "error" %}<p class="muted">Editor stage could not run: {{ d.editor.notes }}. Original kept.</p>{% endif %}
+  <p class="muted">
+    {% for k, v in d.scores.items() %}{{ k }} {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}
+    {% if d.factual is not none %} · facts (judge): {{ "supported" if d.factual == 1.0 else ("unclear" if d.factual == 0.5 else "unsupported") }}{% endif %}
+  </p>
+  {% if d.claims %}
+  <ul class="claims">
+    {% for c in d.claims %}<li><span class="st-{{ 'ok' if c.verdict == 'supported' else 'error' }}">{{ c.verdict }}</span> {{ c.text }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if d.flags %}<ul class="flags">{% for f in d.flags %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}
+  <p class="muted">Source: {{ d.source_name }} — {{ d.source_title }}{% if d.source_url %} · <span class="url">{{ d.source_url }}</span>{% endif %}</p>
+  {% if d.package_id %}<p><a href="/studio/{{ d.package_id }}">Inspect the full package</a></p>{% endif %}
+  <form method="post" action="/drafts/{{ d.id }}/decision" class="decision">
+    <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+    <input type="text" name="reason" maxlength="500" placeholder="Reason (optional; e.g. 'too generic', 'off-topic', 'weak hook' teaches the optimiser)">
+    <textarea name="edited_text" rows="2" maxlength="600" placeholder="Optional: your edited version (saved when you approve)"></textarea>
+    <button type="submit" name="decision" value="approve">Approve</button>
+    <button type="submit" name="decision" value="reject" class="secondary">Reject</button>
+  </form>
+</article>
+{% else %}
+<section class="card"><p class="muted">Nothing waiting for review. Queue a research run on the dashboard.</p></section>
+{% endfor %}
+
+{% if decided %}
+<section class="card">
+  <h2>Recently decided</h2>
+  <table>
+    <thead><tr><th>Decision</th><th>Score</th><th>Post</th><th>Reason</th></tr></thead>
+    <tbody>
+    {% for d in decided %}
+      <tr><td class="st-{{ 'ok' if d.status == 'approved' else 'error' }}">{{ d.status }}</td><td>{{ d.total }}</td><td>{{ d.text }}</td><td>{{ d.reason or "" }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

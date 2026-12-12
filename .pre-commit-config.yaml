@@ -1,0 +1,27 @@
+# Local hooks only: they run the project's own pinned tools through uv,
+# so no third-party hook repositories are downloaded.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types: [python]
+      - id: pyright
+        name: pyright
+        entry: uv run pyright
+        language: system
+        pass_filenames: false
+        types: [python]
+      - id: security-tests
+        name: security tests (forbidden deps, secrets, X surface)
+        entry: uv run pytest -q tests/security
+        language: system
+        pass_filenames: false
+        always_run: true

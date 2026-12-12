@@ -1,0 +1,27 @@
+{# shared niche form fields; `v` is a niche row or a dict of submitted values #}
+{% macro val(v, k) %}{% if v is mapping %}{{ v.get(k, "") }}{% else %}{% set x = v[k] if v else "" %}{% if x is string %}{{ x }}{% elif x %}{{ x | join("\n") }}{% endif %}{% endif %}{% endmacro %}
+<label for="name">Name</label>
+<input type="text" id="name" name="name" maxlength="80" required value="{{ val(v, 'name') }}">
+<label for="description">Description and positioning</label>
+<textarea id="description" name="description" rows="2" maxlength="1000">{{ val(v, 'description') }}</textarea>
+<label for="audience">Target audience</label>
+<textarea id="audience" name="audience" rows="2" maxlength="500">{{ val(v, 'audience') }}</textarea>
+<div class="grid">
+  <div><label for="core_topics">Core topics (one per line)</label>
+  <textarea id="core_topics" name="core_topics" rows="4">{{ val(v, 'core_topics') }}</textarea></div>
+  <div><label for="keywords">Keywords and topic clusters (one per line)</label>
+  <textarea id="keywords" name="keywords" rows="4">{{ val(v, 'keywords') }}</textarea></div>
+</div>
+<label for="tone">Tone and writing style</label>
+<input type="text" id="tone" name="tone" maxlength="400" value="{{ val(v, 'tone') }}">
+<div class="grid">
+  <div><label for="formats">Preferred formats (one per line: {{ formats | join(", ") }})</label>
+  <textarea id="formats" name="formats" rows="3">{{ val(v, 'formats') }}</textarea></div>
+  <div><label for="excluded_topics">Excluded topics (one per line)</label>
+  <textarea id="excluded_topics" name="excluded_topics" rows="3">{{ val(v, 'excluded_topics') }}</textarea></div>
+</div>
+<label for="source_keys">Approved research sources (one per line: {% for s in sources %}{{ s.key }}{% if not loop.last %}, {% endif %}{% endfor %}; empty = all)</label>
+<textarea id="source_keys" name="source_keys" rows="2">{{ val(v, 'source_keys') }}</textarea>
+<label for="instructions">Optional instructions for content generation</label>
+<textarea id="instructions" name="instructions" rows="3" maxlength="1500">{{ val(v, 'instructions') }}</textarea>
+<p class="muted">Instructions shape style and focus only. They cannot switch off the safety checks (no first person, facts from sources only, no invented numbers).</p>

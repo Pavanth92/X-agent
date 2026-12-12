@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h2>Editorial calendar</h2>
+  <p class="muted">No fixed quota: post what is ready and good. Suggested times are spaced at least 3 hours apart in IST; publish manually in X's own app, then record the link.</p>
+</section>
+{% set titles = {"planned": "Planned (in review)", "approved": "Approved", "awaiting_assets": "Awaiting assets", "ready": "Ready to publish", "published": "Published"} %}
+{% for key in ["ready", "awaiting_assets", "approved", "planned", "published"] %}
+<section class="card">
+  <h3>{{ titles[key] }} ({{ cols[key] | length }})</h3>
+  {% for v in cols[key] %}
+    <article class="pkg">
+      <h4><a href="/studio/{{ v.p.id }}">{{ v.p.title }}</a></h4>
+      {% if key == "ready" %}
+        {% include "_package_body.html" %}
+        <details><summary>Publication checklist</summary><ol>{% for c in checklist %}<li>{{ c }}</li>{% endfor %}</ol></details>
+        <form method="post" action="/studio/{{ v.p.id }}/publish" class="card inner">
+          <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+          <div class="grid">
+            <div><label>X post link or id</label><input type="text" name="post_ref" required></div>
+            <div><label>Published at (IST)</label><input type="datetime-local" name="published_at" required></div>
+          </div>
+          <div class="metrics">{% for f in ["impressions","likes","replies","reposts","bookmarks","profile_visits","follows"] %}<label>{{ f.replace("_", " ") }}<input type="number" name="{{ f }}" min="0"></label>{% endfor %}</div>
+          <button class="small" type="submit">Mark published</button>
+        </form>
+      {% elif key == "published" %}
+        <p class="muted">{{ v.niche }} · {{ v.p.format.replace("_", " ") }} · {{ v.perf_status or "" }} · <a href="/performance">add numbers</a></p>
+      {% else %}
+        <p class="muted">{{ v.niche }} · {{ v.p.format.replace("_", " ") }}{% if v.suggested %} · suggested {{ v.suggested }}{% endif %}</p>
+      {% endif %}
+    </article>
+  {% else %}<p class="muted">Nothing here.</p>{% endfor %}
+</section>
+{% endfor %}
+{% endblock %}
